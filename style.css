@@ -1,0 +1,73 @@
+/* Colours and fonts live in .streamlit/config.toml. This file covers what the
+   theme cannot: the team-coloured band, Pokémon cards, rosters and board.
+   Tints are mixed from the text colour so they work in light and dark mode. */
+
+.mute { opacity: .72; }
+
+/* Yellow action buttons */
+[class*="st-key-go_"] button { background: #ffd338; color: #19171c; border-color: #ffd338; }
+[class*="st-key-go_"] button:hover { background: #ffdf6b; color: #19171c; border-color: #ffdf6b; }
+[class*="st-key-go_"] button p { font-weight: 600; }
+
+/* Clock band: the shadow carries the team colour to the window edges */
+.st-key-band {
+  background: var(--team); color: #fff; padding: 16px 0 22px;
+  box-shadow: 0 0 0 100vmax var(--team); clip-path: inset(-100vmax -100vmax 0);
+}
+.st-key-band h1 { color: #fff; font: 700 clamp(32px, 5vw, 52px)/1.05 Kanit, sans-serif; margin: 0; padding: 0; }
+.st-key-band p { margin: 0; }
+.st-key-band .brand { font: 600 17px Kanit, sans-serif; }
+.st-key-bandbuttons button { background: transparent; color: #fff; border-color: #ffffff90; }
+.st-key-bandbuttons button:hover { background: #ffffff22; color: #fff; border-color: #fff; }
+.st-key-bandbuttons button:disabled { color: #ffffffa0; }
+.time { font: 700 clamp(48px, 8vw, 92px)/.9 Kanit, sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+.time.low { color: #ffd338; }
+.expired { text-align: right; margin-top: 8px; }
+.facts, .next { display: flex; flex-wrap: wrap; align-items: center; }
+.facts { gap: 8px 28px; font-size: 17px; }
+.facts b { font-weight: 600; }
+.next { gap: 6px; font-size: 14px; margin-top: 12px; }
+.next span, .order div { background: #00000038; border-radius: 6px; padding: 4px 10px; }
+.order { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; }
+.order div { border-radius: 8px; padding: 10px 12px; line-height: 1.25; }
+.order b { display: block; font-weight: 600; }
+.order span { font-size: 14px; }
+
+/* Pool */
+.tier { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; }
+.tier strong { font: 700 30px/1 Kanit, sans-serif; }
+.tier .mute { font-size: 14px; }
+.st-key-pool button { justify-content: flex-start; text-align: left; min-height: 56px; padding: 8px 12px; }
+.st-key-pool button > div { justify-content: flex-start; width: 100%; }
+.st-key-pool button p { line-height: 1.3; font-size: 13px; text-align: left; }
+.st-key-pool button strong { font-size: 16px; font-weight: 500; }
+
+/* Rosters */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 10px; overflow: hidden; }
+.card header { background: var(--c); color: #fff; padding: 12px 14px; font-size: 14px; }
+.card header b { display: block; font: 700 19px/1.1 Kanit, sans-serif; margin-bottom: 4px; }
+.bar { height: 8px; background: #00000045; border-radius: 4px; margin-top: 8px; }
+.bar i { display: block; height: 100%; background: #ffd338; border-radius: 4px; }
+.card ol { list-style: none; margin: 0; padding: 6px 14px 10px; }
+.card li { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 0; min-height: 37px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.card li:last-child { border: 0; }
+
+/* Board */
+.scroll { overflow-x: auto; }
+.board { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 1080px; table-layout: fixed;
+  font-size: 14px; line-height: 1.25; }
+.board th, .board td { border: 0; border-radius: 6px; padding: 7px 8px; text-align: left; vertical-align: top; }
+.board th { background: var(--c); color: #fff; font-weight: 600; }
+.board th.r { background: none; color: inherit; width: 64px; font: 700 20px Kanit, sans-serif; }
+.board td { background: color-mix(in srgb, currentColor 6%, transparent); height: 62px; }
+.board td b { display: block; font-weight: 500; }
+.board small { font-size: 13px; opacity: .75; }
+.board td.now { background: #ffd338; color: #19171c; }
+.board td.now small { opacity: 1; }
+
+/* Pick bar */
+.st-key-pickbar { background: #19171c; color: #fff; border-radius: 10px; padding: 14px 16px; }
+.st-key-cancel button { background: none; color: #fff; border-color: #ffffff80; }
+.st-key-cancel button:hover { background: #ffffff22; color: #fff; border-color: #fff; }

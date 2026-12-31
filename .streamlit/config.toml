@@ -1,0 +1,23 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Rubik:https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap"
+headingFont = "Kanit:https://fonts.googleapis.com/css2?family=Kanit:wght@600;700&display=swap"
+baseRadius = "8px"
+paddingTop = "0"
+paddingBottom = "6rem"
+
+[theme.light]
+primaryColor = "#19171c"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f1f5"
+textColor = "#19171c"
+borderColor = "#dcd8e0"
+
+[theme.dark]
+primaryColor = "#f4f1f6"
+backgroundColor = "#141316"
+secondaryBackgroundColor = "#201e24"
+textColor = "#f4f1f6"
+borderColor = "#37343d"

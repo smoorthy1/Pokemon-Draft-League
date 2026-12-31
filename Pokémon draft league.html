@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pokémon draft league</title>
+<meta name="claude:search" content="A live snake draft board for an eight-team Pokémon Champions draft league. The commissioner draws the order, runs the pick clock and records picks; coaches watch the board, rosters and points budgets update, and search and shortlist the priced Pokémon pool. Also logs trades and free-agent swaps. Bold team-coloured clock band. Similar to a fantasy draft room or draft tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@600;700&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141316);--ink:light-dark(#19171c,#f4f1f6);--mute:light-dark(#625d69,#aaa4b2);--line:light-dark(#dcd8e0,#37343d);--soft:light-dark(#f3f1f5,#201e24);--hit:#ffd338;--bad:light-dark(#b3172b,#ff8a94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Kanit,Rubik,sans-serif;line-height:1.1;margin:0;font-weight:700}h2{font-size:28px}h3{font-size:19px}p{margin:0}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:500}button:disabled{opacity:.5;cursor:not-allowed}
+select,input{border:1px solid var(--line);background:var(--bg);padding:8px 12px;max-width:100%}
+.go{background:var(--hit);color:#19171c;border-color:var(--hit);font-weight:600}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}.mute{color:var(--mute)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#band{background:var(--team,#b3172b);color:#fff;transition:background .3s;padding-block:16px 22px}
+#band .top{justify-content:space-between;margin-bottom:18px}#band .top b{font:600 17px Kanit,sans-serif}
+#band select{background:#fff;color:#19171c;border:0}#band button:not(.go){background:transparent;color:#fff;border-color:#ffffff90}
+#clock{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 28px;align-items:end}
+#clock h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05}#time{font:700 clamp(48px,9vw,92px)/.9 Kanit,sans-serif;font-variant-numeric:tabular-nums}
+#time.low{color:var(--hit)}#facts{grid-column:1/-1;gap:8px 28px;font-size:17px}#facts b{font-weight:600}
+#next{grid-column:1/-1;gap:6px;font-size:14px}#next span{background:#00000038;border-radius:6px;padding:4px 10px}#next .me{background:var(--hit);color:#19171c}
+#ctl{margin-top:16px}#order{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+#order div{border-radius:8px;padding:10px 12px;background:#00000038;line-height:1.25}#order b{display:block}#order span{font-size:14px}
+nav{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}nav .wrap{display:flex;overflow-x:auto;gap:4px}
+nav a{flex:none;padding:12px 14px;color:inherit;text-decoration:none;font-weight:500;border-bottom:4px solid transparent}nav a[aria-current]{border-color:var(--hit)}
+@media(max-width:700px){#order{grid-template-columns:1fr 1fr}#order div{padding:8px 10px;font-size:14px}nav a{padding-inline:10px}}
+</style>
+<header id="band"><div class="wrap">
+<div class="row top"><b>Pokémon draft league</b><label class="row small">I coach <select id="mine"></select></label></div>
+<div id="stage"><h1>Loading the draft</h1></div><div id="ctl" class="row"></div></div></header>
+<nav><div class="wrap" id="tabs"><a href="#draft">Pool</a><a href="#board">Board</a><a href="#rosters">Rosters</a><a href="#moves">Trades and swaps</a><a href="#rules">Rules</a></div></nav>
+<div class="wrap"><p id="warn" role="status" style="padding-top:14px;color:var(--bad)" hidden></p></div>
+<style>
+main{padding-block:22px 120px}
+#v-draft{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:28px;align-items:start}#side{position:sticky;top:70px}
+.flt{margin-bottom:8px}.flt input[type=search]{flex:1 1 220px}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip{padding-inline:13px}
+.tier{display:flex;align-items:baseline;gap:12px;margin:22px 0 8px}.tier strong{font:700 30px/1 Kanit,sans-serif}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:6px}
+.mon{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.mon>.m{flex:1;border:0;border-radius:0;text-align:left;padding:8px 0 8px 12px;line-height:1.25;background:none;min-height:56px;opacity:1}
+.mon .m b{font-weight:500;display:block}.mon .m span{font-size:13px;color:var(--mute)}button.m:hover:enabled{background:var(--soft)}
+.mon.no .m b{color:var(--mute)}.mon.gone{background:var(--soft)}.mon.gone b{text-decoration:line-through;color:var(--mute)}.mon.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--hit)}
+.star{border:0;background:none;padding:0;width:44px;flex:none}.star svg{width:20px;height:20px;vertical-align:middle;fill:none;stroke:var(--mute);stroke-width:1.7}.star[aria-pressed=true] svg{fill:var(--hit);stroke:#a87b00}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.card{border-radius:10px;overflow:hidden;border:1px solid var(--line)}.card header{color:#fff;padding:12px 14px}.card header span{font-size:14px}
+.card ol{list-style:none;margin:0;padding:6px 14px 10px}.card li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);min-height:37px}.card li:last-child{border:0}.card li span{color:var(--mute);font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#00000045;border-radius:4px;margin-top:8px}.bar i{display:block;height:100%;background:var(--hit);border-radius:4px}
+#v-rosters{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+#v-board table{border-collapse:separate;border-spacing:4px;width:100%;min-width:1080px;table-layout:fixed;font-size:14px;line-height:1.25}
+#v-board th{color:#fff;border-radius:6px;padding:8px;text-align:left;font-weight:600;vertical-align:top}#v-board th.r{color:var(--ink);width:56px;font:700 20px Kanit,sans-serif}
+#v-board td{background:var(--soft);border-radius:6px;height:62px;padding:0;vertical-align:top}#v-board td>*{display:block;width:100%;min-height:62px;padding:7px 8px;text-align:left;border:0;background:none;font-size:14px;line-height:1.25;font-weight:400}
+#v-board td b{font-weight:500;display:block}#v-board small{font-size:13px;color:var(--mute)}#v-board td.now{background:var(--hit);color:#19171c}#v-board td.now small{color:#19171c}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:28px 40px}.f{display:grid;gap:10px;align-content:start;margin-top:12px}.f label{display:grid;gap:4px;font-size:14px}.f .ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px}.ck input{min-height:0;width:20px;height:20px}
+.log{list-style:none;padding:0;margin:12px 0 0}.log li{padding:12px 0;border-bottom:1px solid var(--line)}
+#v-rules ul{padding-left:20px;margin:8px 0 0}#v-rules li{margin-bottom:6px}#v-rules table{border-collapse:collapse;width:100%;margin-top:8px}#v-rules td{border-bottom:1px solid var(--line);padding:7px 0}#v-rules td:last-child{text-align:right;font-weight:600}
+#pickbar{position:fixed;inset:auto 0 0;background:#19171c;color:#fff;z-index:5;padding:14px 0 max(14px,env(safe-area-inset-bottom))}#pickbar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}#pickbar p{flex:1 1 260px}#pickbar button:not(.go){background:none;color:#fff;border-color:#ffffff80}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;z-index:6;max-width:calc(100vw - 32px)}
+@media(max-width:900px){#v-draft{grid-template-columns:minmax(0,1fr)}#side{position:static;order:-1}#side ol{display:flex;flex-wrap:wrap;gap:2px 14px}#side li{border:0;min-height:0;padding:3px 0;font-size:14px;gap:5px}#side li.e{display:none}}
+@media(max-width:480px){.pool{grid-template-columns:1fr 1fr}.mon>.m{padding-left:9px;font-size:15px}.star{width:36px}}
+</style>
+<main class="wrap">
+<section id="v-draft"><div>
+<div class="row flt"><input type="search" id="q" placeholder="Search Pokémon" aria-label="Search Pokémon" autocomplete="off"><select id="type" aria-label="Type"></select></div>
+<div class="row flt" id="chips"></div><div id="pool"></div></div><aside id="side"></aside></section>
+<section id="v-board" hidden></section><section id="v-rosters" hidden></section><section id="v-moves" hidden></section>
+<section id="v-rules" hidden><div class="cols"><div>
+<h2>Draft rules</h2><ul><li>Each team drafts exactly 10 Pokémon for 100 points or less.</li><li>Ten snake rounds, 80 picks. The Round 1 order is drawn at random.</li><li>If the pick clock runs out, the pick is skipped and made up at the end of that round.</li><li>You must always keep 2 points for each slot still empty after your pick.</li><li>One owner per entry, all season. Prices are frozen at the 16 December 2026 board.</li></ul>
+<h3 style="margin-top:22px">Forms and Megas</h3><ul><li>Megas, regional forms and listed gender forms are separate entries at their own price.</li><li>A drafted Mega must hold its Mega Stone in every game. A drafted base form can't hold one.</li><li>You may own two entries of one species, but never bring both in the same six.</li></ul>
+<h3 style="margin-top:22px">After the draft</h3><ul><li>Rosters lock, with one change window between Week 4 and Week 5.</li><li>In the window: trades, plus up to 2 free-agent swaps per team, last place first.</li><li>Rosters must still be 10 Pokémon and 100 points or less. You can't re-add a Pokémon you dropped.</li></ul></div>
+<div><h2>Prices</h2><table><tr><td>S, Meta defining</td><td>20</td></tr><tr><td>A, Strong</td><td>16</td></tr><tr><td>B, Viable</td><td>12</td></tr><tr><td>C, Niche</td><td>8</td></tr><tr><td>D, Situational</td><td>5</td></tr><tr><td>Unranked, legal but not on the board</td><td>2</td></tr></table>
+<p class="small mute" style="margin-top:10px">Tiers: <a href="https://champteams.gg/tier-list" style="color:inherit">ChampTeams</a>, Reg M-D Week 2, as frozen in the league rules. Unranked entries: <a href="https://www.draftcentral.gg/formats/reg-md" style="color:inherit">Draft Central's</a> Reg M-D legal list, read 29 December 2026.</p>
+<div id="admin" hidden><h2 style="margin-top:30px">Commissioner tools</h2>
+<div class="f"><h3>Correct the unranked pool</h3><p class="small mute">Add a legal entry that's missing, at 2 points, or remove an undrafted unranked one.</p><input id="pname" aria-label="Pokémon or form name" placeholder="Pokémon or form name" maxlength="40"><div class="row"><button data-a="padd">Add to pool</button><button data-a="pdel">Remove from pool</button></div></div>
+<div class="f" style="margin-top:26px"><h3>Start over</h3><p class="small mute">Clears the order, every pick and every trade or swap for everyone. This can't be undone. Useful after a practice run.</p><input id="rst" aria-label="Type RESET to confirm" placeholder="Type RESET to confirm" autocomplete="off"><button data-a="reset">Clear the whole draft</button></div></div></div></div></section>
+</main>
+<div id="pickbar" hidden></div><div id="toast" role="status" hidden></div>
+<script>
+{
+const RAW={
+S:"Rillaboom|4;Sneasler|6.7;Heatran|1.16;Mega Raichu Y|3;Basculegion|2.13;Primarina|2.17;Incineroar|1.15;Regidrago|14",
+A:"Kingambit|15.16;Mega Floette|17;Mega Charizard Y|1.9;Whimsicott|4.17;Mega Froslass|5.13;Regieleki|3;Mega Salamence|14.9;Mega Staraptor|6.9;Farigiraf|0.10;Gholdengo|16.13;Garchomp|14.8;Indeedee-F|10.0;Archaludon|16.14;Pelipper|2.9;Alolan Ninetales|5.17;Mega Heatran|1.16;Mega Garchomp Z|14;Sinistcha|4.13;Mega Metagross|16.10;Mega Tatsugiri (Stretchy)|14.2;Mega Tyranitar|12.15;Excadrill|8.16;Mega Latias|14.10;Mega Gengar|13.7;Mega Golisopod|11.16;Milotic|2;Mega Camerupt|1.8;Dondozo|2;Grimmsnarl|15.17;Sylveon|17",
+B:"Venusaur|4.7;Dragapult|14.13;Latios|14.10;Annihilape|6.13;Mega Gardevoir|10.17;Hisuian Arcanine|1.12;Mega Swampert|2.8;Mega Raichu X|3;Terrakion|12.6;Mega Glimmora|12.7;Latias|14.10;Regirock|12;Mega Delphox|1.10;Volcarona|11.1;Talonflame|1.9;Mega Meganium|4.17;Registeel|16;Politoed|2",
+C:"Dragonite|14.9;Regice|5;Armarouge|1.10;Glimmora|12.7;Gallade|10.6;Flamigo|9.6;Maushold|0;Mega Blaziken|1.6;Toxapex|7.2;Mega Garchomp|14.8;Basculegion-F|2.13;Pawmot|3.6;Lycanroc-Dusk|12;Clefable|17;Mega Scovillain|4.1;Cobalion|16.6;Torkoal|1;Hatterene|10.17;Zangoose|0;Mamoswine|5.8;Scrafty|15.6;Hisuian Typhlosion|1.13;Hippowdon|8;Mega Dragonite|14.9;Aerodactyl|12.9;Kommo-o|14.6;Tsareena|4;Mega Crabominable|6.5;Vivillon|11.9;Mega Chandelure|13.1;Mega Venusaur|4.7",
+D:"Metagross|16.10;Mega Mawile|16.17;Mega Blastoise|2;Rotom-Wash|3.2;Palafin|2;Corviknight|9.16;Scizor|11.16;Mega Latios|14.10;Mega Baxcalibur|14.5;Kangaskhan|0;Mega Lucario Z|6.16;Tyranitar|12.15;Virizion|4.6;Mega Sceptile|4.14;Hisuian Zoroark|0.13;Mega Absol Z|15.13;Hydreigon|15.14;Mega Lopunny|0.6;Porygon-Z|0;Vanilluxe|5;Rotom-Heat|3.1;Meowscarada|4.15;Indeedee|10.0;Gliscor|8.9;Tatsugiri|14.2;Klefki|16.17;Snorlax|0;Sableye|15.13;Mega Chesnaught|4.6;Rhyperior|8.12;Regigigas|0;Mimikyu|13.17;Mega Altaria|14.17;Mega Starmie|2.10;Ninetales|1;Conkeldurr|6;Overqwil|15.7;Tinkaton|17.16;Staraptor|0.9;Tatsugiri-Stretchy|14.2;Mega Kangaskhan|0;Jolteon|3;Greninja|2.15;Cinderace|1;Mega Aerodactyl|12.9",
+U:"Abomasnow|4.5;Absol|15;Aegislash|16.13;Aggron|16.12;Alakazam|10;Alcremie|17;Alolan Persian|15;Alolan Raichu|3.10;Altaria|14.9;Ampharos|3;Appletun|4.14;Araquanid|2.11;Arbok|7;Arboliva|4.0;Arcanine|1;Ariados|11.7;Aromatisse|17;Audino|0;Aurorus|12.5;Avalugg|5;Azumarill|2.17;Banette|13;Barbaracle|12.2;Bastiodon|12.16;Baxcalibur|14.5;Beartic|5;Beedrill|11.7;Bellibolt|3;Blastoise|2;Blaziken|1.6;Camerupt|1.8;Castform|0;Ceruledge|1.13;Chandelure|13.1;Charizard|1.9;Chesnaught|4.6;Chimecho|10;Clawitzer|2;Cofagrigus|13;Crabominable|6.5;Cryogonal|5;Decidueye|4.13;Dedenne|3.17;Delphox|1.10;Diggersby|0.8;Ditto|0;Dragalge|7.14;Drampa|0.14;Eelektross|3;Emboar|1.6;Emolga|3.9;Empoleon|2.16;Espathra|10;Espeon|10;Falinks|6;Farfetch'd|0.9;Feraligatr|2;Flapple|4.14;Flareon|1;Eternal Floette|17;Florges|17;Flygon|8.14;Forretress|11.16;Froslass|5.13;Furfrou|0;Galarian Slowbro|7.10;Galarian Slowking|7.10;Galarian Stunfisk|8.16;Garbodor|7;Gardevoir|10.17;Garganacl|12;Gengar|13.7;Glaceon|5;Glalie|5;Gogoat|4;Golisopod|11.2;Golurk|8.13;Goodra|14;Gourgeist|13.4;Grafaiai|7.0;Grapploct|6;Greninja (Battle Bond)|2.15;Grumpig|10;Gyarados|2.9;Hawlucha|6.9;Heliolisk|3.0;Heracross|11.6;Hisuian Avalugg|5.12;Hisuian Decidueye|4.6;Hisuian Goodra|16.14;Hisuian Samurott|2.15;Houndoom|15.1;Houndstone|13;Hydrapple|4.14;Infernape|1.6;Inteleon|2;Kecleon|0;Kleavor|11.12;Krookodile|8.15;Leafeon|4;Liepard|15;Lopunny|0;Lucario|6.16;Luxray|3;Lycanroc|12;Lycanroc-Midnight|12;Mabosstiff|15;Machamp|6;Malamar|15.10;Manectric|3;Mawile|16.17;Medicham|6.10;Mega Abomasnow|4.5;Mega Absol|15;Mega Aggron|16;Mega Alakazam|10;Mega Ampharos|3.14;Mega Audino|0.17;Mega Banette|13;Mega Barbaracle|12.6;Mega Beedrill|11.7;Mega Charizard X|1.14;Mega Chimecho|10.16;Mega Clefable|17.9;Mega Dragalge|7.14;Mega Drampa|0.14;Mega Eelektross|3;Mega Emboar|1.6;Mega Excadrill|8.16;Mega Falinks|6;Mega Feraligatr|2.14;Mega Gallade|10.6;Mega Glalie|5;Mega Golurk|8.13;Mega Greninja|2.15;Mega Gyarados|2.15;Mega Hawlucha|6.9;Mega Heracross|11.6;Mega Houndoom|15.1;Mega Lucario|6.16;Mega Malamar|15.10;Mega Manectric|3;Mega Medicham|6.10;Mega Meowstic|10;Mega Pidgeot|0.9;Mega Pinsir|11.9;Mega Pyroar|1.0;Mega Sableye|15.13;Mega Scizor|11.16;Mega Scolipede|11.7;Mega Scrafty|15.6;Mega Sharpedo|2.15;Mega Skarmory|16.9;Mega Slowbro|2.10;Mega Steelix|16.8;Mega Tatsugiri (Curly)|14.2;Mega Tatsugiri (Droopy)|14.2;Mega Victreebel|4.7;Meganium|4;Meowstic|10;Meowstic-F|10;Morpeko|3.15;Mr. Mime|10.17;Mr. Rime|5.10;Mudsdale|8;Musharna|10;Noivern|9.14;Oranguru|0.10;Orthworm|16;Paldean Tauros (Combat)|6;Paldean Tauros (Blaze)|6.1;Paldean Tauros (Aqua)|6.2;Pangoro|6.15;Passimian|6;Perrserker|16;Persian|0;Pidgeot|0.9;Pikachu|3;Pincurchin|3;Pinsir|11;Polteageist|13;Pyroar|1.0;Quaquaval|2.6;Qwilfish|2.7;Raichu|3;Rampardos|12;Reuniclus|10;Roserade|4.7;Rotom|3.13;Rotom-Fan|3.9;Rotom-Frost|3.5;Rotom-Mow|3.4;Runerigus|8.13;Salamence|14.9;Salazzle|7.1;Samurott|2;Sandaconda|8;Sceptile|4;Scolipede|11.7;Scovillain|4.1;Serperior|4;Seviper|7;Sharpedo|2.15;Simipour|2;Simisage|4;Simisear|1;Sirfetch'd|6;Skarmory|16.9;Skeledirge|1.13;Slowbro|2.10;Slowking|2.10;Slurpuff|17;Spiritomb|13.15;Squawkabilly|0.9;Squawkabilly (Yellow or White)|0.9;Starmie|2.10;Steelix|16.8;Stunfisk|8.3;Swalot|7;Swampert|2.8;Tatsugiri-Droopy|14.2;Tauros|0;Thievul|15;Torterra|4.8;Toucannon|0.9;Toxicroak|7.6;Toxtricity|3.7;Toxtricity (Low Key)|3.7;Trevenant|13.4;Typhlosion|1;Tyrantrum|12.14;Umbreon|15;Vaporeon|2;Victreebel|4.7;Vileplume|4.7;Watchog|0;Weavile|15.5;Wigglytuff|0.17;Wyrdeer|0.10;Zoroark|15"
+};
+const TY='Normal Fire Water Electric Grass Ice Fighting Poison Ground Flying Psychic Bug Rock Ghost Dragon Dark Steel Fairy'.split(' ');
+const PTS={S:20,A:16,B:12,C:8,D:5,U:2},TN={S:'Meta defining',A:'Strong',B:'Viable',C:'Niche',D:'Situational',U:'Unranked'};
+const TEAMS=[['rattatas','Royal Oak Rattatas','Sid','#7b3fa0'],['mudkips','Morgantown Mudkips','Deepak','#1a6bb0'],['arboks','Atlanta Arboks','Arjun','#46307f'],['scizors','Cincinnati Scizors','Brian Chen','#bd1e2d'],['machamps','Madison Machamps','Brian Wu','#4b6070'],['politoeds','Pontiac River Politoeds','Surya','#25733a'],['mamoswines','Woodbridge Wooly Mamoswines','Cassius','#77482a'],['orangurus','Ohio Orangurus','Matt and Jake','#ad3d74']].map(([id,name,coach,color])=>({id,name,coach,color,short:name.split(' ').pop()}));
+const TM=Object.fromEntries(TEAMS.map(t=>[t.id,t])),N=8,R=10,CAP=100;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const slug=n=>n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const BASE=Object.entries(RAW).flatMap(([t,s])=>s.split(';').map(x=>{const[n,y]=x.split('|');return{id:slug(n),name:n,tier:t,pts:PTS[t],types:y.split('.').map(i=>TY[i])}})).map((p,i)=>[p,i]).sort((a,b)=>a[0].tier==='U'&&b[0].tier==='U'?a[0].name.localeCompare(b[0].name):a[1]-b[1]).map(x=>x[0]);
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('pdl-'+k));localStorage.setItem('pdl-'+k,JSON.stringify(v))}catch(e){return null}};
+const ui={tab:'draft',q:'',type:'',tier:'',afford:false,left:true,star:false,sel:null,fix:null,mv:{}};
+let mine=ls('mine')||'',stars=new Set(ls('stars')||[]),db=null,admin=false,busy=false;
+let st={},picks={},moves=[],edits=[],ready={};
+let P=[],PM={},O={};
+
+/* ---- league logic ---- */
+const slotTeam=(n,ord)=>{const r=n/N|0,i=n%N;return ord[r%2?N-1-i:i]};
+function seq(){
+  const last={};(st.skips||[]).forEach(s=>last[s.slot]=s.at);const out=[];
+  for(let r=0;r<R;r++){const open=[];for(let i=0;i<N;i++)if(!picks[r*N+i])open.push(r*N+i);
+    out.push(...open.filter(n=>!last[n]),...open.filter(n=>last[n]).sort((a,b)=>last[a]-last[b]))}
+  return out;
+}
+function derive(){
+  P=BASE.slice();for(const e of edits){if(e.off)P=P.filter(p=>p.id!==e.id);else if(!P.some(p=>p.id===e.id))P.push({id:e.id,name:String(e.name),tier:'U',pts:2,types:[]})}
+  PM=Object.fromEntries([...BASE,...P].map(p=>[p.id,p]));
+  const ros=Object.fromEntries(TEAMS.map(t=>[t.id,[]]));
+  for(const n of Object.keys(picks).map(Number).sort((a,b)=>a-b))ros[picks[n].team]?.push(picks[n].mon);
+  for(const m of moves)for(const s of m.sides){ros[s.team]=ros[s.team].filter(x=>!s.out.includes(x)).concat(s.in)}
+  const own={};for(const t in ros)ros[t].forEach(m=>own[m]=t);
+  const ord=Array.isArray(st.order)&&st.order.length===N&&st.order.every(t=>TM[t])?st.order:null;
+  const q=ord?seq():[];
+  O={ros,own,ord,q,cur:st.live&&q.length?q[0]:null,done:!!ord&&!q.length};
+}
+const cost=l=>l.reduce((s,m)=>s+(PM[m]?.pts||0),0);
+function budget(team,swapOut){const l=O.ros[team].filter(m=>m!==swapOut),left=CAP-cost(l),open=R-l.length;return{left,open,max:left-2*(open-1)}}
+function why(m,team,swapOut){
+  if(O.own[m.id])return'Taken by '+TM[O.own[m.id]].short;
+  if(!team)return'';const b=budget(team,swapOut);
+  if(b.open<1)return'Roster is full';
+  if(m.pts>b.left)return'Over budget';
+  if(m.pts>b.max)return'Leaves too few points';
+  return'';
+}
+const lastEvent=()=>Math.max(0,...Object.values(picks).map(p=>p.at||0),...(st.skips||[]).map(s=>s.at));
+const secs=()=>(st.secs||120)*1000;
+function remain(){const e=lastEvent();if(st.pause)return e>st.pause.at?secs():st.pause.left;return Math.max(0,Math.min(secs(),secs()-(Date.now()-Math.max(st.base||0,e))))}
+const fmt=ms=>{const s=Math.ceil(ms/1000);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+const teamNow=()=>ui.fix!=null?picks[ui.fix]?.team:O.cur!=null?slotTeam(O.cur,O.ord):null;
+const canWrite=()=>admin&&db&&ready.league&&ready.picks&&ready.moves&&ready.pool;
+
+/* ---- drawing ---- */
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>';
+const dot=t=>`<i class="dot" style="background:${t.color}"></i>`;
+function drawBand(){
+  let h='',c='';const t=O.cur!=null?TM[slotTeam(O.cur,O.ord)]:null;
+  $('band').style.setProperty('--team',t?t.color:'#b3172b');
+  if(t){
+    const b=budget(t.id),up=O.q.slice(1,8);
+    const mi=mine?O.q.findIndex(n=>slotTeam(n,O.ord)===mine):-1;
+    h=`<div id="clock"><div><p>Round ${(O.cur/N|0)+1}, pick ${O.cur+1} of 80${(st.skips||[]).some(s=>s.slot===O.cur)?', made up after a skip':''}</p><h1>${t.name}</h1><p>${t.coach} on the clock${st.pause?', clock paused':''}</p></div><div id="time" role="timer"></div>
+    <div id="facts" class="row"><span><b>${b.left}</b> points left</span><span><b>${b.open}</b> ${b.open===1?'slot':'slots'} to fill</span><span>Can spend up to <b>${b.max}</b> now</span>${mi>=0?`<span>${mi?`Your pick is in <b>${mi}</b>`:'<b>Your pick</b>'}</span>`:''}</div>
+    <div id="next" class="row">Up next ${up.map(n=>{const x=TM[slotTeam(n,O.ord)];return`<span class="${x.id===mine?'me':''}">${x.short}</span>`}).join('')}</div></div>`;
+    c=`<button data-a="${st.pause?'resume':'pause'}">${st.pause?'Resume clock':'Pause clock'}</button><button data-a="skip">Skip pick</button><button data-a="undo">Undo last</button>`;
+  }else if(O.done){
+    h=`<h1>The draft is complete</h1><p style="margin-top:8px">All 80 picks are in. ${st.window?'The change window is open.':'Rosters are locked until the mid-season window.'}</p>`;
+    c=`<button class="go" data-a="copy">Copy results for a spreadsheet</button>`+(admin&&!moves.length?'<button data-a="undo">Undo last</button>':'');
+  }else{
+    const n=(st.draws||0);
+    h=`<h1>Draft night is Monday 4 January</h1><p style="margin-top:8px">5:30 PM EST. ${O.ord?`Round 1 order, draw ${n}, made ${new Date(st.drawnAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Round 2 runs in reverse.`:'The Round 1 order hasn’t been drawn yet.'}</p>
+    <div id="order">${(O.ord||TEAMS.map(t=>t.id)).map((id,i)=>`<div><b>${O.ord?i+1+'. ':''}${TM[id].name}</b><span>${TM[id].coach}</span></div>`).join('')}</div>`;
+    c=`<button class="${O.ord?'':'go'}" data-a="draw">${O.ord?'Draw again':'Draw the order'}</button>${O.ord?'<button class="go" data-a="start">Start the draft</button>':''}<label class="row small">Pick clock <select id="secs">${[45,60,75,90,120].map(s=>`<option value="${s}" ${s===(st.secs||120)?'selected':''}>${fmt(s*1000)}</option>`).join('')}</select></label>`;
+  }
+  $('stage').innerHTML=h;$('ctl').innerHTML=canWrite()||(O.done&&!admin)?c:'';tick();
+}
+function tick(){const e=$('time');if(!e)return;const r=remain();e.textContent=r?fmt(r):"0:00";e.className=r<=20000?'low':''}
+function drawChips(){
+  const b=(k,v,l,on)=>`<button class="chip" data-f="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+  $('chips').innerHTML=b('tier','','All',!ui.tier)+Object.keys(PTS).map(t=>b('tier',t,t==='U'?'Unranked':t,ui.tier===t)).join('')+b('left','','Available',ui.left)+b('afford','','Affordable',ui.afford)+b('star','',`Shortlist (${stars.size})`,ui.star);
+}
+function drawPool(){
+  const now=teamNow(),out=ui.fix!=null?picks[ui.fix]?.mon:null,ref=now&&(admin||!mine)?now:mine||now,act=canWrite()&&now,q=slug(ui.q);let h='';
+  for(const t in PTS){if(ui.tier&&ui.tier!==t)continue;
+    const all=P.filter(p=>p.tier===t),free=all.filter(p=>!O.own[p.id]).length;
+    const l=all.filter(p=>(!q||p.id.includes(q))&&(!ui.type||p.types.includes(ui.type))&&(!ui.left||!O.own[p.id])&&(!ui.star||stars.has(p.id))&&(!ui.afford||!ref||!why(p,ref,out)));
+    if(!l.length)continue;
+    h+=`<div class="tier"><strong>${t==='U'?'2':t}</strong><span>${t==='U'?'points, unranked':`${PTS[t]} points, ${TN[t].toLowerCase()}`}</span><span class="mute small">${free} of ${all.length} left</span></div><div class="pool">`+l.map(p=>{
+      const w=why(p,ref,out),g=O.own[p.id],tag=act?'button':'div';
+      return`<div class="mon ${g?'gone':w?'no':''} ${ui.sel===p.id?'sel':''}"><${tag} class="m" ${act?`data-pick="${esc(p.id)}" ${w?'disabled':''}`:''}><b>${esc(p.name)}</b><span>${g?dot(TM[g])+TM[g].short:w||p.types.join(' / ')}</span></${tag}><button class="star" data-star="${esc(p.id)}" aria-pressed="${stars.has(p.id)}" aria-label="Shortlist ${esc(p.name)}">${star}</button></div>`}).join('')+'</div>';
+  }
+  $('pool').innerHTML=h||`<p style="padding:30px 0" class="mute">${ui.star&&!stars.size?'Your shortlist is empty. Tap the star on any Pokémon to add it.':'Nothing matches these filters.'}</p>`;
+}
+function card(t){const l=O.ros[t.id],c=cost(l);
+  return`<div class="card"><header style="background:${t.color}"><h3>${t.name}</h3><span>${t.coach}. ${c} points spent, ${CAP-c} left</span><div class="bar"><i style="width:${Math.min(100,c)}%"></i></div></header><ol>${Array.from({length:Math.max(R,l.length)},(_,i)=>{const m=PM[l[i]];return m?`<li>${esc(m.name)}<span>${m.pts}</span></li>`:'<li class="e"><span>Open</span></li>'}).join('')}</ol></div>`}
+function drawBoard(){
+  const o=O.ord||TEAMS.map(t=>t.id);const sk=new Set((st.skips||[]).map(s=>s.slot));
+  $('v-board').innerHTML=`<div class="scroll"><table><thead><tr><th class="r"><span class="small">Round</span></th>${o.map(id=>`<th style="background:${TM[id].color}">${TM[id].name}</th>`).join('')}</tr></thead><tbody>${Array.from({length:R},(_,r)=>`<tr><th class="r">${r+1} ${r%2?'←':'→'}</th>${o.map((id,i)=>{const n=r*N+(r%2?N-1-i:i),p=picks[n],m=p&&PM[p.mon],ed=canWrite()&&m&&!moves.length,g=ed?'button':'div';
+   return`<td class="${n===O.cur?'now':''}"><${g} ${ed?`data-fix="${n}" title="Correct this pick"`:''}>${m?`<b>${esc(m.name)}</b><small>${m.pts} points</small>`:`<small>${n===O.cur?'On the clock':O.ord?'Pick '+(n+1):''}${sk.has(n)&&n!==O.cur?', skipped':''}</small>`}</${g}></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:14px"><button data-a="copy">Copy results for a spreadsheet</button>${canWrite()&&Object.keys(picks).length&&!moves.length?'<span class="mute small">Tap a pick to correct it.</span>':''}</div>`;
+}
+const opts=(l,v,ph)=>`<option value="">${ph}</option>`+l.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('');
+const mopt=l=>l.map(id=>[id,`${PM[id].name} (${PM[id].pts})`]);
+const freeIds=()=>P.filter(p=>!O.own[p.id]).map(p=>p.id);
+const swaps=t=>moves.filter(m=>m.type==='swap'&&m.sides[0].team===t).length;
+const dropped=(t,id)=>moves.some(m=>m.sides.some(s=>s.team===t&&(s.drop||[]).includes(id)));
+const say=l=>l.map(i=>esc(PM[i]?.name||i)).join(' and ');
+function drawMoves(){
+  const v=ui.mv,tl=TEAMS.map(t=>[t.id,t.name]);let f='';
+  if(canWrite()&&O.done){
+    if(!st.window)f=`<div class="f"><h3>The change window is closed</h3><p class="mute">Open it after Week 4. Trades and swaps can only be recorded while it’s open.</p><button class="go" data-a="wopen" style="justify-self:start">Open the window</button></div>`;
+    else{
+      const ga=v.ga||[],gb=v.gb||[],d=gb.length-ga.length;
+      const give=(t,k,l)=>t?`<div><p class="small mute">${TM[t].short} give</p>${O.ros[t].map(m=>`<label class="ck"><input type="checkbox" data-g="${k}" value="${esc(m)}" ${l.includes(m)?'checked':''}>${esc(PM[m].name)} (${PM[m].pts})</label>`).join('')}</div>`:'';
+      const extra=(t,n,k)=>n>0&&v.ta&&v.tb?Array.from({length:n},(_,i)=>`<label>${TM[t].short} drop<select data-m="${k}${i}">${opts(mopt(O.ros[t].filter(m=>!(k==='da'?ga:gb).includes(m))),v[k+i],'Choose a Pokémon to drop')}</select></label>`).join(''):'';
+      const addx=(t,n,k)=>n>0&&v.ta&&v.tb?Array.from({length:n},(_,i)=>`<label>${TM[t].short} add<select data-m="${k}${i}">${opts(mopt(freeIds()),v[k+i],'Choose a free agent')}</select></label>`).join(''):'';
+      f=`<div><h2>Free-agent swap</h2><div class="f"><label>Team<select data-m="st">${opts(tl.map(([a,b])=>[a,`${b}, ${2-swaps(a)} left`]),v.st,'Choose a team')}</select></label>${v.st?`<label>Drop<select data-m="sd">${opts(mopt(O.ros[v.st]),v.sd,'Choose a Pokémon')}</select></label><label>Add<select data-m="sa">${opts(mopt(freeIds()),v.sa,'Choose a free agent')}</select></label>`:''}<button class="go" data-a="swap">Record swap</button></div></div>
+      <div><h2>Trade</h2><div class="f"><label>First team<select data-m="ta">${opts(tl,v.ta,'Choose a team')}</select></label><label>Second team<select data-m="tb">${opts(tl.filter(x=>x[0]!==v.ta),v.tb,'Choose a team')}</select></label><div class="cols" style="grid-template-columns:1fr 1fr;gap:16px">${give(v.ta,'ga',ga)}${give(v.tb,'gb',gb)}</div>${extra(v.ta,d,'da')}${addx(v.tb,d,'ab')}${extra(v.tb,-d,'db')}${addx(v.ta,-d,'aa')}<button class="go" data-a="trade">Record trade</button></div></div>`;
+    }
+  }
+  $('v-moves').innerHTML=`<div class="cols">${f}</div><div style="margin-top:${f?34:0}px"><h2>History</h2>${moves.length?`<ol class="log">${moves.slice().reverse().map(m=>`<li>${m.type==='swap'?`${dot(TM[m.sides[0].team])}${TM[m.sides[0].team].name} dropped ${say(m.sides[0].out)} and added ${say(m.sides[0].in)}`:m.sides.map(s=>`${dot(TM[s.team])}${TM[s.team].name} got ${say(s.in.filter(x=>!s.add.includes(x)))}${s.drop.length?`, and dropped ${say(s.drop)}`:''}${s.add.length?`, and added ${say(s.add)} from the pool`:''}`).join('<br>')}<br><span class="small mute">${new Date(m.at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})}</span></li>`).join('')}</ol>`:`<p class="mute" style="margin-top:8px">No trades or swaps yet. ${O.done?'':'They open after the draft, between Week 4 and Week 5.'}</p>`}
+  ${canWrite()&&st.window?`<div class="row" style="margin-top:16px">${moves.length?'<button data-a="unmove">Undo last entry</button>':''}<button data-a="wclose">Close the window</button></div>`:''}</div>`;
+}
+function drawBar(){
+  const b=$('pickbar'),t=teamNow(),m=PM[ui.sel];
+  if(ui.fix!=null&&!m){b.hidden=false;b.innerHTML=`<div class="wrap"><p>Correcting pick ${ui.fix+1}: ${esc(PM[picks[ui.fix]?.mon]?.name)} for ${TM[t]?.name}. Choose the right Pokémon from the pool.</p><button data-a="cancel">Cancel</button></div>`;return}
+  if(!m||!t||!canWrite()){b.hidden=true;return}
+  const out=ui.fix!=null?picks[ui.fix].mon:null,w=why(m,t,out);b.hidden=false;
+  b.innerHTML=`<div class="wrap"><p><b>${esc(m.name)}</b> to ${TM[t].name}, ${m.pts} points. ${w?w+'.':`Leaves ${budget(t,out).left-m.pts}.`}</p><button class="go" data-a="confirm" ${w||busy?'disabled':''}>${ui.fix!=null?'Replace pick':'Draft '+esc(m.name)}</button><button data-a="cancel">Cancel</button></div>`;
+}
+function draw(){
+  derive();if(ui.fix!=null&&!picks[ui.fix])ui.fix=null;
+  const a=document.activeElement,k=a?.dataset&&['star','pick','a','f','fix','m'].find(x=>a.dataset[x]!==undefined),val=k&&a.dataset[k],v2=a?.dataset?.v;
+  drawBand();drawChips();
+  for(const x of['draft','board','rosters','moves','rules'])$('v-'+x).hidden=ui.tab!==x;
+  document.querySelectorAll('#tabs a').forEach(e=>e.hash==='#'+ui.tab?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'));
+  if(ui.tab==='draft'){drawPool();const t=teamNow()||mine;$('side').innerHTML=t?card(TM[t]):`<div class="card"><header style="background:#b3172b"><h3>Build a shortlist</h3></header><p style="padding:14px">Choose your team at the top, then star the Pokémon you want. Your shortlist stays in this browser and nobody else sees it.</p></div>`}
+  if(ui.tab==='board')drawBoard();
+  if(ui.tab==='rosters')$('v-rosters').innerHTML=(O.ord||TEAMS.map(t=>t.id)).map(i=>card(TM[i])).join('');
+  if(ui.tab==='moves')drawMoves();
+  $('admin').hidden=!canWrite();drawBar();
+  if(k&&!document.contains(a)){[...document.querySelectorAll(`[data-${k}]`)].find(e=>e.dataset[k]===val&&(v2===undefined||e.dataset.v===v2))?.focus({preventScroll:true})}
+}
+
+/* ---- saving ---- */
+let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,4500)};
+const S=()=>db.doc('league/state'),pk=n=>db.doc('picks/p'+String(n+1).padStart(2,'0'));
+const save=o=>S().set({...st,...o});
+const A={
+  async draw(){const o=TEAMS.map(t=>t.id);for(let i=o.length-1;i>0;i--){const u=new Uint32Array(1),lim=Math.floor(2**32/(i+1))*(i+1);do crypto.getRandomValues(u);while(u[0]>=lim);const j=u[0]%(i+1);[o[i],o[j]]=[o[j],o[i]]}await save({order:o,draws:(st.draws||0)+1,drawnAt:Date.now()})},
+  async start(){await save({live:true,base:Date.now(),skips:[],pause:null})},
+  async pause(){await save({pause:{at:Date.now(),left:remain()}})},
+  async resume(){const l=remain();await save({pause:null,base:Date.now()-(secs()-l)})},
+  async skip(){if(O.cur==null)return;const n=O.cur;await save({skips:[...(st.skips||[]),{slot:n,at:Date.now()}]});ui.sel=null;toast(`${TM[slotTeam(n,O.ord)].name} skipped. They pick again at the end of the round.`)},
+  async undo(){
+    if(moves.length)return toast('Undo the trades and swaps first.');
+    const l=Object.entries(picks).sort((a,b)=>b[1].at-a[1].at)[0],s=(st.skips||[]).at(-1);
+    if(!l&&!s)return toast('Nothing to undo yet.');
+    if(s&&(!l||s.at>l[1].at)){await save({skips:st.skips.slice(0,-1),base:Date.now()});toast('Last skip undone.')}
+    else{const n=PM[l[1].mon]?.name;await pk(+l[0]).delete();await save({base:Date.now(),pause:st.pause?{at:Date.now(),left:secs()}:null});toast(`Removed ${n} from pick ${+l[0]+1}.`)}
+  },
+  async confirm(){
+    const m=PM[ui.sel],t=teamNow();if(!m||!t)return;const fx=ui.fix,out=fx!=null?picks[fx].mon:null,w=why(m,t,out);if(w)return toast(w+'.');
+    const n=fx??O.cur;
+    if(fx==null){const s=await pk(n).get();if(s.exists)return toast('That pick was already recorded in another window.')}
+    await pk(n).set({slot:n,team:t,mon:m.id,name:m.name,pts:m.pts,at:fx!=null?picks[fx].at:Date.now()});
+    ui.sel=null;ui.fix=null;ui.q='';$('q').value='';toast(`${m.name} goes to ${TM[t].name}.`);
+  },
+  cancel(){ui.sel=null;ui.fix=null},
+  async wopen(){await save({window:true})},async wclose(){await save({window:false})},
+  async swap(){const v=ui.mv;if(!v.st||!v.sd||!v.sa)return toast('Choose a team, a drop and an add.');
+    if(swaps(v.st)>=2)return toast(TM[v.st].name+' have used both swaps.');
+    await record('swap',[{team:v.st,out:[v.sd],in:[v.sa],drop:[v.sd],add:[v.sa]}])},
+  async trade(){const v=ui.mv,ga=v.ga||[],gb=v.gb||[],d=gb.length-ga.length;if(!v.ta||!v.tb||!ga.length||!gb.length)return toast('Choose both teams and at least one Pokémon from each.');
+    const g=(k,n)=>Array.from({length:Math.max(0,n)},(_,i)=>v[k+i]).filter(Boolean),da=g('da',d),ab=g('ab',d),dbb=g('db',-d),aa=g('aa',-d);
+    await record('trade',[{team:v.ta,out:[...ga,...da],in:[...gb,...aa],drop:da,add:aa},{team:v.tb,out:[...gb,...dbb],in:[...ga,...ab],drop:dbb,add:ab}])},
+  async unmove(){const m=moves.at(-1);if(m){await db.doc('moves/'+m.id).delete();toast('Last entry removed.')}},
+  async padd(){const n=$('pname').value.trim(),id=slug(n);if(!id)return toast('Type a name first.');if(P.some(p=>p.id===id))return toast(n+' is already in the pool.');
+    if(BASE.some(p=>p.id===id))await db.doc('pool/'+id).delete();else await db.doc('pool/'+id).set({name:n});$('pname').value='';toast(n+' added at 2 points.')},
+  async pdel(){const id=slug($('pname').value),p=P.find(x=>x.id===id);if(!p)return toast('No entry in the pool has that exact name.');if(p.tier!=='U')return toast(p.name+' is on the frozen tier board.');if(O.own[id])return toast(p.name+' is already on a roster.');
+    if(BASE.some(x=>x.id===id))await db.doc('pool/'+id).set({name:p.name,off:true});else await db.doc('pool/'+id).delete();$('pname').value='';toast(p.name+' removed from the pool.')},
+  async reset(){if($('rst').value.trim()!=='RESET')return toast('Type RESET in the box to confirm.');
+    for(const m of moves.slice())await db.doc('moves/'+m.id).delete();for(const n of Object.keys(picks))await pk(+n).delete();await S().set({secs:st.secs||120});$('rst').value='';ui.sel=ui.fix=null;ui.mv={};toast('The draft is cleared.')},
+  copy(){const r=[['Pick','Round','Team','Coach','Pokémon','Tier','Points']];for(const n of Object.keys(picks).map(Number).sort((a,b)=>a-b)){const p=picks[n],m=PM[p.mon],t=TM[p.team];r.push([n+1,(n/N|0)+1,t.name,t.coach,m.name,m.tier==='U'?'Unranked':m.tier,m.pts])}
+    r.push([],['Current rosters'],['Team','Pokémon','Points']);for(const t of TEAMS)for(const m of O.ros[t.id])r.push([t.name,PM[m].name,PM[m].pts]);
+    return navigator.clipboard.writeText(r.map(x=>x.map(c=>/^[=+@-]/.test(c)?"'"+c:c).join('\t')).join('\n')).then(()=>toast('Copied. Paste into any spreadsheet.'),()=>toast('Your browser blocked copying.'))}
+};
+async function record(type,sides){
+  const all=sides.flatMap(s=>s.add);if(new Set(all).size!==all.length)return toast('The same free agent is chosen twice.');
+  for(const s of sides){const t=TM[s.team];
+    if(new Set(s.out).size!==s.out.length)return toast('The same Pokémon is chosen twice.');
+    const bad=s.add.find(m=>dropped(s.team,m));if(bad)return toast(`${t.name} dropped ${PM[bad].name} in this window, so they can’t re-add it.`);
+    const l=O.ros[s.team].filter(m=>!s.out.includes(m)).concat(s.in);
+    if(l.length!==R)return toast(`${t.name} would have ${l.length} Pokémon. Rosters must stay at 10.`);
+    if(cost(l)>CAP)return toast(`${t.name} would cost ${cost(l)} points. The limit is 100.`)}
+  await db.doc('moves/m'+Date.now()).set({type,sides,at:Date.now()});ui.mv={};toast('Recorded.');
+}
+async function run(k){if(busy)return;busy=true;try{await A[k]()}catch(e){toast(e?.code==='invalid_argument'?'Not saved. Only the commissioner can change the draft.':'Not saved. Check your connection and try again.')}busy=false;draw()}
+
+/* ---- events ---- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.a)return run(d.a);
+  if(d.star){stars.has(d.star)?stars.delete(d.star):stars.add(d.star);ls('stars',[...stars]);return draw()}
+  if(d.pick){ui.sel=ui.sel===d.pick?null:d.pick;return draw()}
+  if(d.fix){ui.fix=+d.fix;ui.sel=null;location.hash='draft';ui.tab='draft';return draw()}
+  if(d.f){if(d.f==='tier')ui.tier=d.v;else ui[d.f]=!ui[d.f];draw()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='mine'){mine=t.value;ls('mine',mine);draw()}
+  else if(t.id==='type'){ui.type=t.value;draw()}
+  else if(t.id==='secs'){const v=+t.value;A.secs=()=>save({secs:v});run('secs')}
+  else if(d.m){ui.mv[d.m]=t.value;if(d.m==='st'){ui.mv.sd=''}if(d.m==='ta'||d.m==='tb')for(const k in ui.mv)if(/^(ga|gb|da|db|aa|ab)/.test(k))delete ui.mv[k];if(ui.mv.ta===ui.mv.tb)ui.mv.tb='';draw()}
+  else if(d.g){const l=ui.mv[d.g]||[];ui.mv[d.g]=t.checked?[...l,t.value]:l.filter(x=>x!==t.value);for(const k in ui.mv)if(/^(da|db|aa|ab)\d/.test(k))delete ui.mv[k];draw()}});
+$('q').addEventListener('input',e=>{ui.q=e.target.value;drawPool()});
+const route=()=>{const h=location.hash.slice(1);ui.tab=['draft','board','rosters','moves','rules'].includes(h)?h:'draft';draw()};
+addEventListener('hashchange',()=>{route();const y=$('band').offsetHeight;if(scrollY>y)scrollTo(0,y)});setInterval(tick,250);
+$('mine').innerHTML=opts(TEAMS.map(t=>[t.id,t.name]),mine,'Choose a team');$('type').innerHTML=opts(TY.map(t=>[t,t]),'','All types');
+
+const warn=m=>{$('warn').textContent=m;$('warn').hidden=!m};
+async function boot(d){
+  if(d?.ui){Object.assign(ui,d.ui);$('q').value=ui.q;$('type').value=ui.type}
+  route();window.claude?.hot?.snapshot?.(()=>({ui}));
+  const no='The live draft can’t be reached right now, so this may be out of date. Make sure you’re signed in to Claude.';
+  const tm=setTimeout(()=>warn(no),10000);
+  if(!window.claude?.use){clearTimeout(tm);return warn(no)}
+  const[u,x]=await Promise.all([claude.use('user'),claude.use('db')]);
+  if(!x){clearTimeout(tm);return warn(no)}
+  db=x;admin=(await u?.canEdit())??false;
+  const ok=(k,s)=>{if(!s.metadata?.fromCache){ready[k]=true;if(ready.league&&ready.picks&&ready.moves&&ready.pool){clearTimeout(tm);warn('')}}draw()};
+  const er=()=>{ready={};clearTimeout(tm);warn(no);draw()};
+  S().onSnapshot(s=>{st=s.exists?{...s.data()}:{};ok('league',s)},er);
+  db.collection('picks').onSnapshot(s=>{picks={};s.docs.forEach(d=>{const p=d.data();if(TM[p.team]&&Number.isInteger(p.slot))picks[p.slot]=p});ok('picks',s)},er);
+  db.collection('moves').onSnapshot(s=>{moves=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>Array.isArray(m.sides)&&m.sides.every(x=>TM[x.team])).sort((a,b)=>a.at-b.at);ok('moves',s)},er);
+  db.collection('pool').onSnapshot(s=>{edits=s.docs.map(d=>({id:d.id,...d.data()}));ok('pool',s)},er);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script></body></html>
